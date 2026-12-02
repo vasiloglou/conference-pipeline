@@ -1,0 +1,45 @@
+{
+  "types": {
+    "values": {"phase": "String", "branch": "String"},
+    "facts": {
+      "branch_scan": {"reading": "Local branches were scanned for {Phase}", "roles": [["phase", "phase"]]},
+      "phase_work_branch": {
+        "reading": "{Phase} has work on local branch {Branch}",
+        "roles": [["phase", "phase"], ["branch", "branch"]]
+      },
+      "phase_registered_branch": {
+        "reading": "{Phase} registers local branch {Branch}",
+        "roles": [["phase", "phase"], ["branch", "branch"]]
+      },
+      "phase_trial_branch": {
+        "reading": "{Phase} names branch {Branch} in its trial log",
+        "roles": [["phase", "phase"], ["branch", "branch"]]
+      }
+    }
+  },
+  "rules": [
+    {
+      "id": "phase_work_branch_registered",
+      "type": "guarded",
+      "remedy": "Register this branch for the phase with branch --register NAME --phase NN.",
+      "antecedent": [{"fact_type": "phase_work_branch", "bind": {"phase": "$phase", "branch": "$branch"}}],
+      "consequent": {
+        "any_of": [
+          {"atom": {"fact_type": "phase_registered_branch", "bind": {"phase": "$phase", "branch": "$branch"}}},
+          {"atom": {"fact_type": "phase_trial_branch", "bind": {"phase": "$phase", "branch": "$branch"}}}
+        ]
+      },
+      "examples": {
+        "fails": {
+          "phase_work_branch": [{"phase": "05", "branch": "topic/scan"}],
+          "phase_registered_branch": [{"phase": "06", "branch": "topic/scan"}]
+        },
+        "passes": {
+          "phase_work_branch": [{"phase": "05", "branch": "topic/scan"}, {"phase": "05", "branch": "trial/05/001"}],
+          "phase_registered_branch": [{"phase": "05", "branch": "topic/scan"}],
+          "phase_trial_branch": [{"phase": "05", "branch": "trial/05/001"}]
+        }
+      }
+    }
+  ]
+}

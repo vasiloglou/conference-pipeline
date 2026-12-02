@@ -1,0 +1,518 @@
+{
+  "types": {
+    "values": {
+      "trial_value": "String",
+      "phase_value": "String",
+      "branch_value": "String",
+      "decision_value": "String",
+      "method_value": "String",
+      "entry_value": "String",
+      "mode_value": "String",
+      "step_value": "String",
+      "request_value": "String",
+      "digest_value": "String",
+      "count_value": "Integer",
+      "receipt_value": "String"
+    },
+    "facts": {
+      "trial": {"reading": "trial {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "trial_rerun": {"reading": "trial rerun {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "trial_folder": {"reading": "trial folder {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "folder_id": {"reading": "folder id {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "closed_trial": {"reading": "closed trial {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "closable_trial": {"reading": "closable trial {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "unchanged_conclusions": {"reading": "unchanged conclusions {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "kept_trial": {"reading": "kept trial {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "answered_trial": {"reading": "answered trial {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "paid_trial": {"reading": "paid trial {Trial_value}", "roles": [["trial", "trial_value"]]},
+      "prove_document": {"reading": "prove document {Phase_value}", "roles": [["phase", "phase_value"]]},
+      "trial_home": {"reading": "trial home {Phase_value}", "roles": [["phase", "phase_value"]]},
+      "trial_log": {"reading": "trial log {Phase_value}", "roles": [["phase", "phase_value"]]},
+      "registered_branch": {
+        "reading": "registered branch {Trial_value} {Branch_value}",
+        "roles": [["trial", "trial_value"], ["branch", "branch_value"]]
+      },
+      "local_branch": {"reading": "local branch {Branch_value}", "roles": [["branch", "branch_value"]]},
+      "trial_decision": {
+        "reading": "trial decision {Trial_value} {Decision_value}",
+        "roles": [["trial", "trial_value"], ["decision", "decision_value"]]
+      },
+      "known_decision": {"reading": "known decision {Decision_value}", "roles": [["decision", "decision_value"]]},
+      "method_trial": {
+        "reading": "method trial {Method_value} {Trial_value}",
+        "roles": [["method", "method_value"], ["trial", "trial_value"]]
+      },
+      "method_inside_home": {"reading": "method inside home {Method_value}", "roles": [["method", "method_value"]]},
+      "launch": {
+        "reading": "launch {Entry_value} {Mode_value} {Step_value}",
+        "roles": [["entry", "entry_value"], ["mode", "mode_value"], ["step", "step_value"]]
+      },
+      "launch_decision": {
+        "reading": "launch decision {Entry_value} {Decision_value}",
+        "roles": [["entry", "entry_value"], ["decision", "decision_value"]]
+      },
+      "entry_with_receipt": {"reading": "{Entry_value} has a receipt", "roles": [["entry", "entry_value"]]},
+      "receipt": {
+        "reading": "receipt {Entry_value} {Receipt_value}",
+        "roles": [["entry", "entry_value"], ["receipt", "receipt_value"]]
+      },
+      "override": {
+        "reading": "override {Entry_value} {Mode_value} {Decision_value}",
+        "roles": [["entry", "entry_value"], ["mode", "mode_value"], ["decision", "decision_value"]]
+      },
+      "launch_request": {
+        "reading": "launch request {Entry_value} {Request_value}",
+        "roles": [["entry", "entry_value"], ["request", "request_value"]]
+      },
+      "receipt_request": {
+        "reading": "receipt request {Entry_value} {Receipt_value} {Request_value}",
+        "roles": [["entry", "entry_value"], ["receipt", "receipt_value"], ["request", "request_value"]]
+      },
+      "launch_digest": {
+        "reading": "launch digest {Entry_value} {Digest_value}",
+        "roles": [["entry", "entry_value"], ["digest", "digest_value"]]
+      },
+      "receipt_digest": {
+        "reading": "receipt digest {Entry_value} {Receipt_value} {Digest_value}",
+        "roles": [["entry", "entry_value"], ["receipt", "receipt_value"], ["digest", "digest_value"]]
+      },
+      "receipt_mode": {
+        "reading": "receipt mode {Entry_value} {Receipt_value} {Mode_value}",
+        "roles": [["entry", "entry_value"], ["receipt", "receipt_value"], ["mode", "mode_value"]]
+      },
+      "receipt_assets": {
+        "reading": "receipt assets {Entry_value} {Receipt_value} {Count_value}",
+        "roles": [["entry", "entry_value"], ["receipt", "receipt_value"], ["count", "count_value"]]
+      },
+      "asset_minimum": {
+        "reading": "asset minimum {Entry_value} {Count_value}",
+        "roles": [["entry", "entry_value"], ["count", "count_value"]]
+      }
+    }
+  },
+  "rules": [
+    {
+      "id": "prove_trial_home",
+      "type": "guarded",
+      "remedy": "Declare the trial home in CONTEXT.",
+      "antecedent": [{"fact_type": "prove_document", "bind": {"phase": "$phase"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "trial_home", "bind": {"phase": "$phase"}}]}},
+      "examples": {
+        "fails": {"prove_document": [{"phase": "04"}]},
+        "passes": {"prove_document": [{"phase": "04"}], "trial_home": [{"phase": "04"}]}
+      }
+    },
+    {
+      "id": "prove_trial_log",
+      "type": "guarded",
+      "remedy": "Restore the trial log under the declared home.",
+      "antecedent": [{"fact_type": "prove_document", "bind": {"phase": "$phase"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "trial_log", "bind": {"phase": "$phase"}}]}},
+      "examples": {
+        "fails": {"prove_document": [{"phase": "04"}]},
+        "passes": {"prove_document": [{"phase": "04"}], "trial_log": [{"phase": "04"}]}
+      }
+    },
+    {
+      "id": "trial_rerunnable",
+      "type": "guarded",
+      "remedy": "Record a nonempty rerun command for the trial.",
+      "antecedent": [{"fact_type": "trial", "bind": {"trial": "$trial"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "trial_rerun", "bind": {"trial": "$trial"}}]}},
+      "examples": {
+        "fails": {"trial": [{"trial": "EXP-001"}]},
+        "passes": {"trial": [{"trial": "EXP-001"}], "trial_rerun": [{"trial": "EXP-001"}]}
+      }
+    },
+    {
+      "id": "trial_folder_in_home",
+      "type": "guarded",
+      "remedy": "Restore the registered trial directory under the declared trial home.",
+      "antecedent": [{"fact_type": "trial", "bind": {"trial": "$trial"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "trial_folder", "bind": {"trial": "$trial"}}]}},
+      "examples": {
+        "fails": {"trial": [{"trial": "EXP-001"}]},
+        "passes": {"trial": [{"trial": "EXP-001"}], "trial_folder": [{"trial": "EXP-001"}]}
+      }
+    },
+    {
+      "id": "experiment_registered",
+      "type": "guarded",
+      "remedy": "Register or resolve the experiment directory with no trial row.",
+      "antecedent": [{"fact_type": "folder_id", "bind": {"trial": "$trial"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "trial", "bind": {"trial": "$trial"}}]}},
+      "examples": {
+        "fails": {"folder_id": [{"trial": "EXP-001"}]},
+        "passes": {"folder_id": [{"trial": "EXP-001"}], "trial": [{"trial": "EXP-001"}]}
+      }
+    },
+    {
+      "id": "paid_trial_authorized",
+      "type": "guarded",
+      "remedy": "Record an existing spend decision for this paid trial.",
+      "antecedent": [{"fact_type": "paid_trial", "bind": {"trial": "$trial"}}],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {"fact_type": "trial_decision", "bind": {"trial": "$trial", "decision": "$decision"}},
+            {"fact_type": "known_decision", "bind": {"decision": "$decision"}}
+          ]
+        }
+      },
+      "examples": {
+        "fails": {"paid_trial": [{"trial": "EXP-001"}]},
+        "passes": {
+          "paid_trial": [{"trial": "EXP-001"}],
+          "trial_decision": [{"trial": "EXP-001", "decision": "DEC-001"}],
+          "known_decision": [{"decision": "DEC-001"}]
+        }
+      }
+    },
+    {
+      "id": "trial_branch_registered",
+      "type": "guarded",
+      "remedy": "Register the local trial branch in the phase trial log.",
+      "antecedent": [{"fact_type": "local_branch", "bind": {"branch": "$branch"}}],
+      "consequent": {
+        "exists": {"atoms": [{"fact_type": "registered_branch", "bind": {"trial": "$trial", "branch": "$branch"}}]}
+      },
+      "examples": {
+        "fails": {"local_branch": [{"branch": "trial/04/001"}]},
+        "passes": {
+          "local_branch": [{"branch": "trial/04/001"}],
+          "registered_branch": [{"trial": "EXP-001", "branch": "trial/04/001"}]
+        }
+      }
+    },
+    {
+      "id": "open_trial_branch",
+      "type": "guarded",
+      "remedy": "Restore the registered branch of the open trial or record its close.",
+      "antecedent": [{"fact_type": "registered_branch", "bind": {"trial": "$trial", "branch": "$branch"}}],
+      "consequent": {
+        "any_of": [
+          {"exists": {"atoms": [{"fact_type": "local_branch", "bind": {"branch": "$branch"}}]}},
+          {"exists": {"atoms": [{"fact_type": "closed_trial", "bind": {"trial": "$trial"}}]}}
+        ]
+      },
+      "examples": {
+        "fails": {"registered_branch": [{"trial": "EXP-001", "branch": "trial/04/001"}]},
+        "passes": {
+          "registered_branch": [{"trial": "EXP-001", "branch": "trial/04/001"}],
+          "local_branch": [{"branch": "trial/04/001"}]
+        }
+      }
+    },
+    {
+      "id": "closed_trial_closable",
+      "type": "guarded",
+      "remedy": "Restore the conclusions and evidence so the closed trial can close again.",
+      "antecedent": [{"fact_type": "closed_trial", "bind": {"trial": "$trial"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "closable_trial", "bind": {"trial": "$trial"}}]}},
+      "examples": {
+        "fails": {"closed_trial": [{"trial": "EXP-001"}]},
+        "passes": {"closed_trial": [{"trial": "EXP-001"}], "closable_trial": [{"trial": "EXP-001"}]}
+      }
+    },
+    {
+      "id": "closed_trial_digest",
+      "type": "guarded",
+      "remedy": "Restore the conclusions recorded at the explicit close.",
+      "antecedent": [{"fact_type": "closed_trial", "bind": {"trial": "$trial"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "unchanged_conclusions", "bind": {"trial": "$trial"}}]}},
+      "examples": {
+        "fails": {"closed_trial": [{"trial": "EXP-001"}]},
+        "passes": {"closed_trial": [{"trial": "EXP-001"}], "unchanged_conclusions": [{"trial": "EXP-001"}]}
+      }
+    },
+    {
+      "id": "kept_trial_answered",
+      "type": "guarded",
+      "remedy": "Supply an answered question with evidence before keeping the trial.",
+      "antecedent": [{"fact_type": "kept_trial", "bind": {"trial": "$trial"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "answered_trial", "bind": {"trial": "$trial"}}]}},
+      "examples": {
+        "fails": {"kept_trial": [{"trial": "EXP-001"}]},
+        "passes": {"kept_trial": [{"trial": "EXP-001"}], "answered_trial": [{"trial": "EXP-001"}]}
+      }
+    },
+    {
+      "id": "method_trial_registered",
+      "type": "guarded",
+      "remedy": "Name a registered trial in each method row.",
+      "antecedent": [{"fact_type": "method_trial", "bind": {"method": "$method", "trial": "$trial"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "trial", "bind": {"trial": "$trial"}}]}},
+      "examples": {
+        "fails": {"method_trial": [{"method": "read", "trial": "EXP-001"}]},
+        "passes": {"method_trial": [{"method": "read", "trial": "EXP-001"}], "trial": [{"trial": "EXP-001"}]}
+      }
+    },
+    {
+      "id": "method_held_trial",
+      "type": "guarded",
+      "remedy": "Cite a closed, kept trial with an answered question.",
+      "antecedent": [{"fact_type": "method_trial", "bind": {"method": "$method", "trial": "$trial"}}],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {"fact_type": "closed_trial", "bind": {"trial": "$trial"}},
+            {"fact_type": "kept_trial", "bind": {"trial": "$trial"}},
+            {"fact_type": "answered_trial", "bind": {"trial": "$trial"}}
+          ]
+        }
+      },
+      "examples": {
+        "fails": {"method_trial": [{"method": "read", "trial": "EXP-001"}]},
+        "passes": {
+          "method_trial": [{"method": "read", "trial": "EXP-001"}],
+          "closed_trial": [{"trial": "EXP-001"}],
+          "kept_trial": [{"trial": "EXP-001"}],
+          "answered_trial": [{"trial": "EXP-001"}]
+        }
+      }
+    },
+    {
+      "id": "method_evidence_in_home",
+      "type": "guarded",
+      "remedy": "Locate the method evidence directory under the trial home.",
+      "antecedent": [{"fact_type": "method_trial", "bind": {"method": "$method", "trial": "$trial"}}],
+      "consequent": {"exists": {"atoms": [{"fact_type": "method_inside_home", "bind": {"method": "$method"}}]}},
+      "examples": {
+        "fails": {"method_trial": [{"method": "read", "trial": "EXP-001"}]},
+        "passes": {"method_trial": [{"method": "read", "trial": "EXP-001"}], "method_inside_home": [{"method": "read"}]}
+      }
+    },
+    {
+      "id": "rehearsal_receipt",
+      "type": "guarded",
+      "remedy": "Record a rehearsal receipt for this launch or record a scoped override with an existing decision.",
+      "antecedent": [{"fact_type": "launch", "bind": {"entry": "$entry", "mode": "$mode", "step": "$step"}}],
+      "consequent": {
+        "any_of": [
+          {"exists": {"atoms": [{"fact_type": "entry_with_receipt", "bind": {"entry": "$entry"}}]}},
+          {
+            "exists": {
+              "atoms": [
+                {"fact_type": "override", "bind": {"entry": "$entry", "mode": "$mode", "decision": "$decision"}},
+                {"fact_type": "known_decision", "bind": {"decision": "$decision"}}
+              ]
+            }
+          }
+        ]
+      },
+      "examples": {
+        "fails": {"launch": [{"entry": "batch", "mode": "resume", "step": "implement"}]},
+        "passes": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}]
+        }
+      }
+    },
+    {
+      "id": "launch_step_authorized",
+      "type": "guarded",
+      "remedy": "Launch at Verify or supply an existing decision authorizing an earlier launch.",
+      "antecedent": [{"fact_type": "launch", "bind": {"entry": "$entry", "mode": "$mode", "step": "$step"}}],
+      "consequent": {
+        "any_of": [
+          {
+            "exists": {"atoms": [{"fact_type": "launch", "bind": {"entry": "$entry", "mode": "$mode", "step": "verify"}}]}
+          },
+          {
+            "exists": {
+              "atoms": [
+                {"fact_type": "launch_decision", "bind": {"entry": "$entry", "decision": "$decision"}},
+                {"fact_type": "known_decision", "bind": {"decision": "$decision"}}
+              ]
+            }
+          }
+        ]
+      },
+      "examples": {
+        "fails": {"launch": [{"entry": "batch", "mode": "resume", "step": "implement"}]},
+        "passes": {"launch": [{"entry": "batch", "mode": "resume", "step": "verify"}]}
+      }
+    },
+    {
+      "id": "rehearsal_request",
+      "type": "guarded",
+      "remedy": "Rehearse this request, phase and assets and record the matching receipt.",
+      "antecedent": [
+        {"fact_type": "launch", "bind": {"entry": "$entry", "mode": "$mode", "step": "$step"}},
+        {"fact_type": "entry_with_receipt", "bind": {"entry": "$entry"}}
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {"fact_type": "receipt", "bind": {"entry": "$entry", "receipt": "$receipt"}},
+            {"fact_type": "launch_request", "bind": {"entry": "$entry", "request": "$request"}},
+            {
+              "fact_type": "receipt_request",
+              "bind": {"entry": "$entry", "request": "$request", "receipt": "$receipt"}
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}]
+        },
+        "passes": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}],
+          "launch_request": [{"entry": "batch", "request": "request-A"}],
+          "receipt_request": [{"entry": "batch", "request": "request-A", "receipt": "A"}]
+        }
+      }
+    },
+    {
+      "id": "rehearsal_digest",
+      "type": "guarded",
+      "remedy": "Rehearse the current contents of the declared paths.",
+      "antecedent": [
+        {"fact_type": "launch", "bind": {"entry": "$entry", "mode": "$mode", "step": "$step"}},
+        {"fact_type": "entry_with_receipt", "bind": {"entry": "$entry"}}
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {"fact_type": "receipt", "bind": {"entry": "$entry", "receipt": "$receipt"}},
+            {"fact_type": "launch_digest", "bind": {"entry": "$entry", "digest": "$digest"}},
+            {
+              "fact_type": "receipt_digest",
+              "bind": {"entry": "$entry", "digest": "$digest", "receipt": "$receipt"}
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}]
+        },
+        "passes": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}],
+          "launch_digest": [{"entry": "batch", "digest": "code-A"}],
+          "receipt_digest": [{"entry": "batch", "digest": "code-A", "receipt": "A"}]
+        }
+      }
+    },
+    {
+      "id": "rehearsal_mode",
+      "type": "guarded",
+      "remedy": "Rehearse the requested launch mode.",
+      "antecedent": [
+        {"fact_type": "launch", "bind": {"entry": "$entry", "mode": "$mode", "step": "$step"}},
+        {"fact_type": "entry_with_receipt", "bind": {"entry": "$entry"}}
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {"fact_type": "receipt", "bind": {"entry": "$entry", "receipt": "$receipt"}},
+            {"fact_type": "receipt_mode", "bind": {"entry": "$entry", "mode": "$mode", "receipt": "$receipt"}}
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}]
+        },
+        "passes": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}],
+          "receipt_mode": [{"entry": "batch", "mode": "resume", "receipt": "A"}]
+        }
+      }
+    },
+    {
+      "id": "rehearsal_assets",
+      "type": "guarded",
+      "remedy": "Rehearse at least the currently declared minimum number of distinct assets.",
+      "antecedent": [
+        {"fact_type": "launch", "bind": {"entry": "$entry", "mode": "$mode", "step": "$step"}},
+        {"fact_type": "entry_with_receipt", "bind": {"entry": "$entry"}}
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {"fact_type": "receipt", "bind": {"entry": "$entry", "receipt": "$receipt"}},
+            {"fact_type": "receipt_assets", "bind": {"entry": "$entry", "count": "$count", "receipt": "$receipt"}},
+            {"fact_type": "asset_minimum", "bind": {"entry": "$entry", "count": "$minimum"}}
+          ],
+          "where": [{"left": "$count", "operator": ">=", "right": "$minimum"}]
+        }
+      },
+      "examples": {
+        "fails": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}],
+          "receipt_assets": [{"entry": "batch", "count": 1, "receipt": "A"}],
+          "asset_minimum": [{"entry": "batch", "count": 2}]
+        },
+        "passes": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}],
+          "receipt_assets": [{"entry": "batch", "count": 3, "receipt": "A"}],
+          "asset_minimum": [{"entry": "batch", "count": 2}]
+        }
+      }
+    },
+    {
+      "id": "rehearsal_matching_receipt",
+      "type": "guarded",
+      "remedy": "Record one rehearsal that covers this request, the current paths, launch mode and minimum assets together.",
+      "antecedent": [
+        {"fact_type": "launch", "bind": {"entry": "$entry", "mode": "$mode", "step": "$step"}},
+        {"fact_type": "entry_with_receipt", "bind": {"entry": "$entry"}}
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {"fact_type": "receipt", "bind": {"entry": "$entry", "receipt": "$receipt"}},
+            {"fact_type": "receipt_assets", "bind": {"entry": "$entry", "count": "$count", "receipt": "$receipt"}},
+            {"fact_type": "asset_minimum", "bind": {"entry": "$entry", "count": "$minimum"}},
+            {"fact_type": "launch_request", "bind": {"entry": "$entry", "request": "$request"}},
+            {
+              "fact_type": "receipt_request",
+              "bind": {"entry": "$entry", "request": "$request", "receipt": "$receipt"}
+            },
+            {"fact_type": "launch_digest", "bind": {"entry": "$entry", "digest": "$digest"}},
+            {
+              "fact_type": "receipt_digest",
+              "bind": {"entry": "$entry", "digest": "$digest", "receipt": "$receipt"}
+            },
+            {"fact_type": "receipt_mode", "bind": {"entry": "$entry", "mode": "$mode", "receipt": "$receipt"}}
+          ],
+          "where": [{"left": "$count", "operator": ">=", "right": "$minimum"}]
+        }
+      },
+      "examples": {
+        "fails": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}, {"entry": "batch", "receipt": "B"}],
+          "receipt_assets": [{"entry": "batch", "count": 3, "receipt": "A"}],
+          "asset_minimum": [{"entry": "batch", "count": 2}],
+          "launch_request": [{"entry": "batch", "request": "request-A"}],
+          "receipt_request": [{"entry": "batch", "request": "request-A", "receipt": "A"}],
+          "launch_digest": [{"entry": "batch", "digest": "code-A"}],
+          "receipt_digest": [{"entry": "batch", "digest": "code-A", "receipt": "B"}],
+          "receipt_mode": [{"entry": "batch", "mode": "resume", "receipt": "A"}]
+        },
+        "passes": {
+          "launch": [{"entry": "batch", "mode": "resume", "step": "implement"}],
+          "receipt": [{"entry": "batch", "receipt": "A"}],
+          "receipt_assets": [{"entry": "batch", "count": 3, "receipt": "A"}],
+          "asset_minimum": [{"entry": "batch", "count": 2}],
+          "launch_request": [{"entry": "batch", "request": "request-A"}],
+          "receipt_request": [{"entry": "batch", "request": "request-A", "receipt": "A"}],
+          "launch_digest": [{"entry": "batch", "digest": "code-A"}],
+          "receipt_digest": [{"entry": "batch", "digest": "code-A", "receipt": "A"}],
+          "receipt_mode": [{"entry": "batch", "mode": "resume", "receipt": "A"}]
+        }
+      }
+    }
+  ]
+}

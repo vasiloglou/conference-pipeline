@@ -1,0 +1,272 @@
+{
+  "types": {
+    "values": {
+      "path_name": "String",
+      "kind": "String",
+      "files": "Integer"
+    },
+    "facts": {
+      "listed": {
+        "reading": "{Path_name} of {Kind} has {Files} files",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ],
+          [
+            "kind",
+            "kind"
+          ],
+          [
+            "files",
+            "files"
+          ]
+        ]
+      },
+      "present": {
+        "reading": "{Path_name} is present",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "folder": {
+        "reading": "{Path_name} is a listed folder",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "observed_count": {
+        "reading": "{Path_name} contains {Files} files",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ],
+          [
+            "files",
+            "files"
+          ]
+        ]
+      },
+      "waived": {
+        "reading": "{Path_name} is waived",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      }
+    }
+  },
+  "rules": [
+    {
+      "id": "listed_present_or_waived",
+      "type": "guarded",
+      "remedy": "Transfer a needed path or document its waiver. Handle key files manually.",
+      "antecedent": [
+        {
+          "fact_type": "listed",
+          "bind": {
+            "path": "$p",
+            "files": "$n",
+            "kind": "$k"
+          }
+        }
+      ],
+      "consequent": {
+        "any_of": [
+          {
+            "exists": {
+              "atoms": [
+                {
+                  "fact_type": "present",
+                  "bind": {
+                    "path": "$p"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "exists": {
+              "atoms": [
+                {
+                  "fact_type": "waived",
+                  "bind": {
+                    "path": "$p"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "examples": {
+        "fails": {
+          "listed": [
+            {
+              "path": "report",
+              "files": 1,
+              "kind": "carry"
+            }
+          ]
+        },
+        "passes": {
+          "listed": [
+            {
+              "path": "report",
+              "files": 1,
+              "kind": "carry"
+            }
+          ],
+          "present": [
+            {
+              "path": "report"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "folder_count_matches",
+      "type": "guarded",
+      "remedy": "Compare the listed folder and copy the remaining files.",
+      "antecedent": [
+        {
+          "fact_type": "listed",
+          "bind": {
+            "path": "$p",
+            "files": "$n",
+            "kind": "$k"
+          }
+        },
+        {
+          "fact_type": "folder",
+          "bind": {
+            "path": "$p"
+          }
+        }
+      ],
+      "negate": [
+        {
+          "fact_type": "waived",
+          "bind": {
+            "path": "$p"
+          }
+        }
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {
+              "fact_type": "observed_count",
+              "bind": {
+                "path": "$p",
+                "files": "$n"
+              }
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "listed": [
+            {
+              "path": "runs/",
+              "files": 3,
+              "kind": "carry"
+            }
+          ],
+          "folder": [
+            {
+              "path": "runs/"
+            }
+          ],
+          "observed_count": [
+            {
+              "path": "runs/",
+              "files": 2
+            }
+          ]
+        },
+        "passes": {
+          "listed": [
+            {
+              "path": "runs/",
+              "files": 3,
+              "kind": "carry"
+            }
+          ],
+          "folder": [
+            {
+              "path": "runs/"
+            }
+          ],
+          "observed_count": [
+            {
+              "path": "runs/",
+              "files": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "waiver_names_listed",
+      "type": "guarded",
+      "remedy": "Use the exact path of a listed file or folder.",
+      "antecedent": [
+        {
+          "fact_type": "waived",
+          "bind": {
+            "path": "$p"
+          }
+        }
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {
+              "fact_type": "listed",
+              "bind": {
+                "path": "$p",
+                "files": "$n",
+                "kind": "$k"
+              }
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "waived": [
+            {
+              "path": "report"
+            }
+          ]
+        },
+        "passes": {
+          "waived": [
+            {
+              "path": "report"
+            }
+          ],
+          "listed": [
+            {
+              "path": "report",
+              "files": 1,
+              "kind": "carry"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

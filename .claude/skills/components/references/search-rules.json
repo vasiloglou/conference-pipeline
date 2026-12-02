@@ -1,0 +1,839 @@
+{
+  "types": {
+    "values": {
+      "path_name": "String",
+      "decision_name": "String",
+      "receipt_name": "String",
+      "brief_name": "String",
+      "count_value": "Integer"
+    },
+    "facts": {
+      "module": {
+        "reading": "module {Path_name}",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "added": {
+        "reading": "added {Path_name}",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "grown": {
+        "reading": "grown {Path_name}",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "assigned": {
+        "reading": "assigned {Path_name}",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "overridden": {
+        "reading": "overridden {Path_name}",
+        "roles": [
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "decision_file": {
+        "reading": "decision file {Decision_name} {Path_name}",
+        "roles": [
+          [
+            "decision",
+            "decision_name"
+          ],
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "decision_receipt": {
+        "reading": "decision receipt {Decision_name} {Receipt_name}",
+        "roles": [
+          [
+            "decision",
+            "decision_name"
+          ],
+          [
+            "receipt",
+            "receipt_name"
+          ]
+        ]
+      },
+      "eligible": {
+        "reading": "eligible {Receipt_name}",
+        "roles": [
+          [
+            "receipt",
+            "receipt_name"
+          ]
+        ]
+      },
+      "observed": {
+        "reading": "observed {Receipt_name} {Path_name}",
+        "roles": [
+          [
+            "receipt",
+            "receipt_name"
+          ],
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "known_decision": {
+        "reading": "known decision {Decision_name}",
+        "roles": [
+          [
+            "decision",
+            "decision_name"
+          ]
+        ]
+      },
+      "brief": {
+        "reading": "brief {Brief_name}",
+        "roles": [
+          [
+            "brief",
+            "brief_name"
+          ]
+        ]
+      },
+      "brief_decision": {
+        "reading": "brief decision {Brief_name} {Decision_name}",
+        "roles": [
+          [
+            "brief",
+            "brief_name"
+          ],
+          [
+            "decision",
+            "decision_name"
+          ]
+        ]
+      },
+      "allowed": {
+        "reading": "allowed {Brief_name} {Path_name}",
+        "roles": [
+          [
+            "brief",
+            "brief_name"
+          ],
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "omitted": {
+        "reading": "Receipt {Receipt_name} omitted {Path_name} from its observed modules",
+        "roles": [
+          [
+            "receipt",
+            "receipt_name"
+          ],
+          [
+            "path",
+            "path_name"
+          ]
+        ]
+      },
+      "unresolved_receipts": {
+        "reading": "Decision {Decision_name} has {Count_value} unresolved receipt references",
+        "roles": [
+          [
+            "decision",
+            "decision_name"
+          ],
+          [
+            "count",
+            "count_value"
+          ]
+        ]
+      }
+    }
+  },
+  "rules": [
+    {
+      "id": "module_search",
+      "type": "guarded",
+      "remedy": "Record a decision citing an ancestral search or record a scoped override.",
+      "antecedent": [
+        {
+          "fact_type": "module",
+          "bind": {
+            "path": "$p"
+          }
+        }
+      ],
+      "consequent": {
+        "any_of": [
+          {
+            "exists": {
+              "atoms": [
+                {
+                  "fact_type": "decision_file",
+                  "bind": {
+                    "decision": "$d",
+                    "path": "$p"
+                  }
+                },
+                {
+                  "fact_type": "decision_receipt",
+                  "bind": {
+                    "decision": "$d",
+                    "receipt": "$r"
+                  }
+                },
+                {
+                  "fact_type": "eligible",
+                  "bind": {
+                    "receipt": "$r"
+                  }
+                },
+                {
+                  "fact_type": "unresolved_receipts",
+                  "bind": {
+                    "decision": "$d",
+                    "count": 0
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "exists": {
+              "atoms": [
+                {
+                  "fact_type": "overridden",
+                  "bind": {
+                    "path": "$p"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "examples": {
+        "fails": {
+          "module": [
+            {
+              "path": "file"
+            }
+          ]
+        },
+        "passes": {
+          "module": [
+            {
+              "path": "file"
+            }
+          ],
+          "decision_file": [
+            {
+              "decision": "d",
+              "path": "file"
+            }
+          ],
+          "decision_receipt": [
+            {
+              "decision": "d",
+              "receipt": "r"
+            }
+          ],
+          "eligible": [
+            {
+              "receipt": "r"
+            }
+          ],
+          "unresolved_receipts": [
+            {
+              "decision": "d",
+              "count": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "growth_search",
+      "type": "guarded",
+      "remedy": "Record a decision citing an ancestral search or record a scoped override.",
+      "antecedent": [
+        {
+          "fact_type": "grown",
+          "bind": {
+            "path": "$p"
+          }
+        }
+      ],
+      "consequent": {
+        "any_of": [
+          {
+            "exists": {
+              "atoms": [
+                {
+                  "fact_type": "decision_file",
+                  "bind": {
+                    "decision": "$d",
+                    "path": "$p"
+                  }
+                },
+                {
+                  "fact_type": "decision_receipt",
+                  "bind": {
+                    "decision": "$d",
+                    "receipt": "$r"
+                  }
+                },
+                {
+                  "fact_type": "eligible",
+                  "bind": {
+                    "receipt": "$r"
+                  }
+                },
+                {
+                  "fact_type": "unresolved_receipts",
+                  "bind": {
+                    "decision": "$d",
+                    "count": 0
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "exists": {
+              "atoms": [
+                {
+                  "fact_type": "overridden",
+                  "bind": {
+                    "path": "$p"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "examples": {
+        "fails": {
+          "grown": [
+            {
+              "path": "file"
+            }
+          ]
+        },
+        "passes": {
+          "grown": [
+            {
+              "path": "file"
+            }
+          ],
+          "decision_file": [
+            {
+              "decision": "d",
+              "path": "file"
+            }
+          ],
+          "decision_receipt": [
+            {
+              "decision": "d",
+              "receipt": "r"
+            }
+          ],
+          "eligible": [
+            {
+              "receipt": "r"
+            }
+          ],
+          "unresolved_receipts": [
+            {
+              "decision": "d",
+              "count": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "prior_search_for_addition",
+      "type": "guarded",
+      "remedy": "Record the search before adding the module or record a scoped override.",
+      "antecedent": [
+        {
+          "fact_type": "added",
+          "bind": {
+            "path": "$p"
+          }
+        }
+      ],
+      "consequent": {
+        "any_of": [
+          {
+            "exists": {
+              "atoms": [
+                {
+                  "fact_type": "decision_file",
+                  "bind": {
+                    "decision": "$d",
+                    "path": "$p"
+                  }
+                },
+                {
+                  "fact_type": "decision_receipt",
+                  "bind": {
+                    "decision": "$d",
+                    "receipt": "$r"
+                  }
+                },
+                {
+                  "fact_type": "eligible",
+                  "bind": {
+                    "receipt": "$r"
+                  }
+                },
+                {
+                  "fact_type": "unresolved_receipts",
+                  "bind": {
+                    "decision": "$d",
+                    "count": 0
+                  }
+                },
+                {
+                  "fact_type": "omitted",
+                  "bind": {
+                    "receipt": "$r",
+                    "path": "$p"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "exists": {
+              "atoms": [
+                {
+                  "fact_type": "overridden",
+                  "bind": {
+                    "path": "$p"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "examples": {
+        "fails": {
+          "added": [
+            {
+              "path": "file"
+            }
+          ]
+        },
+        "passes": {
+          "added": [
+            {
+              "path": "file"
+            }
+          ],
+          "decision_file": [
+            {
+              "decision": "d",
+              "path": "file"
+            }
+          ],
+          "decision_receipt": [
+            {
+              "decision": "d",
+              "receipt": "r"
+            }
+          ],
+          "eligible": [
+            {
+              "receipt": "r"
+            }
+          ],
+          "unresolved_receipts": [
+            {
+              "decision": "d",
+              "count": 0
+            }
+          ],
+          "omitted": [
+            {
+              "receipt": "r",
+              "path": "file"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "added_assignment",
+      "type": "guarded",
+      "remedy": "Assign the module to a component.",
+      "antecedent": [
+        {
+          "fact_type": "added",
+          "bind": {
+            "path": "$p"
+          }
+        }
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {
+              "fact_type": "assigned",
+              "bind": {
+                "path": "$p"
+              }
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "added": [
+            {
+              "path": "file"
+            }
+          ]
+        },
+        "passes": {
+          "added": [
+            {
+              "path": "file"
+            }
+          ],
+          "assigned": [
+            {
+              "path": "file"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "grown_assignment",
+      "type": "guarded",
+      "remedy": "Assign the module to a component.",
+      "antecedent": [
+        {
+          "fact_type": "grown",
+          "bind": {
+            "path": "$p"
+          }
+        }
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {
+              "fact_type": "assigned",
+              "bind": {
+                "path": "$p"
+              }
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "grown": [
+            {
+              "path": "file"
+            }
+          ]
+        },
+        "passes": {
+          "grown": [
+            {
+              "path": "file"
+            }
+          ],
+          "assigned": [
+            {
+              "path": "file"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "brief_names_decision",
+      "type": "guarded",
+      "remedy": "Name a decision in the brief.",
+      "antecedent": [
+        {
+          "fact_type": "brief",
+          "bind": {
+            "brief": "$b"
+          }
+        }
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {
+              "fact_type": "brief_decision",
+              "bind": {
+                "brief": "$b",
+                "decision": "$d"
+              }
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "brief": [
+            {
+              "brief": "b"
+            }
+          ]
+        },
+        "passes": {
+          "brief": [
+            {
+              "brief": "b"
+            }
+          ],
+          "brief_decision": [
+            {
+              "brief": "b",
+              "decision": "d"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "brief_search",
+      "type": "guarded",
+      "remedy": "Each cited decision needs an existing search receipt.",
+      "antecedent": [
+        {
+          "fact_type": "brief_decision",
+          "bind": {
+            "brief": "$b",
+            "decision": "$d"
+          }
+        }
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {
+              "fact_type": "known_decision",
+              "bind": {
+                "decision": "$d"
+              }
+            },
+            {
+              "fact_type": "decision_receipt",
+              "bind": {
+                "decision": "$d",
+                "receipt": "$r"
+              }
+            },
+            {
+              "fact_type": "eligible",
+              "bind": {
+                "receipt": "$r"
+              }
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "brief_decision": [
+            {
+              "brief": "b",
+              "decision": "d"
+            }
+          ]
+        },
+        "passes": {
+          "brief_decision": [
+            {
+              "brief": "b",
+              "decision": "d"
+            }
+          ],
+          "known_decision": [
+            {
+              "decision": "d"
+            }
+          ],
+          "decision_receipt": [
+            {
+              "decision": "d",
+              "receipt": "r"
+            }
+          ],
+          "eligible": [
+            {
+              "receipt": "r"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "brief_files",
+      "type": "guarded",
+      "remedy": "Name a decision about at least one allowed file.",
+      "antecedent": [
+        {
+          "fact_type": "brief_decision",
+          "bind": {
+            "brief": "$b",
+            "decision": "$d"
+          }
+        }
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {
+              "fact_type": "decision_file",
+              "bind": {
+                "decision": "$d",
+                "path": "$p"
+              }
+            },
+            {
+              "fact_type": "allowed",
+              "bind": {
+                "brief": "$b",
+                "path": "$p"
+              }
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "brief_decision": [
+            {
+              "brief": "b",
+              "decision": "d"
+            }
+          ]
+        },
+        "passes": {
+          "brief_decision": [
+            {
+              "brief": "b",
+              "decision": "d"
+            }
+          ],
+          "decision_file": [
+            {
+              "decision": "d",
+              "path": "file"
+            }
+          ],
+          "allowed": [
+            {
+              "brief": "b",
+              "path": "file"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cited_receipt_exists",
+      "type": "guarded",
+      "remedy": "Restore each receipt cited by the decision.",
+      "antecedent": [
+        {
+          "fact_type": "brief_decision",
+          "bind": {
+            "brief": "$b",
+            "decision": "$d"
+          }
+        },
+        {
+          "fact_type": "decision_receipt",
+          "bind": {
+            "decision": "$d",
+            "receipt": "$r"
+          }
+        }
+      ],
+      "consequent": {
+        "exists": {
+          "atoms": [
+            {
+              "fact_type": "eligible",
+              "bind": {
+                "receipt": "$r"
+              }
+            }
+          ]
+        }
+      },
+      "examples": {
+        "fails": {
+          "decision_receipt": [
+            {
+              "decision": "d",
+              "receipt": "r"
+            }
+          ],
+          "brief_decision": [
+            {
+              "brief": "b",
+              "decision": "d"
+            }
+          ]
+        },
+        "passes": {
+          "decision_receipt": [
+            {
+              "decision": "d",
+              "receipt": "r"
+            }
+          ],
+          "eligible": [
+            {
+              "receipt": "r"
+            }
+          ],
+          "brief_decision": [
+            {
+              "brief": "b",
+              "decision": "d"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
